@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachts-Challenge: 20 Minuten</title>
+<style>
+:root{--bg:#0b2a1c;--card:#123d2a;--inner:#0a2216;--red:#d6303a;--gold:#f5c542;--text:#fdf6e3;--muted:#b9d8c4;--ok:#7ee08a;--bad:#ff8a8a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Georgia,"Times New Roman",serif;background:radial-gradient(circle at top,#174d33,var(--bg) 70%);color:var(--text);display:flex;justify-content:center;padding:24px;overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.snow{position:fixed;top:-20px;color:#fff;opacity:.8;pointer-events:none;animation:fall linear infinite;z-index:0}
+@keyframes fall{to{transform:translateY(110vh) translateX(40px)}}
+.card{position:relative;z-index:1;background:var(--card);border:3px solid var(--gold);border-radius:16px;padding:24px;width:100%;max-width:660px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:10px;border-radius:12px 12px 0 0;background:repeating-linear-gradient(45deg,var(--red) 0 14px,#fff 14px 28px)}
+h1{font-size:28px;margin:12px 0 4px;text-align:center;color:var(--gold)}
+.sub{text-align:center;color:var(--muted);font-size:15px;margin:0 0 16px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px;margin-bottom:10px}
+.timer{font-size:24px;color:var(--gold);font-variant-numeric:tabular-nums;font-family:system-ui,sans-serif}
+.timer.low{color:var(--bad)}
+.progress{height:8px;background:var(--inner);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .3s}
+.round{background:var(--inner);border-radius:12px;padding:20px}
+.cat{display:inline-block;background:var(--red);color:#fff;font-size:13px;padding:4px 10px;border-radius:12px;font-family:system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase}
+h2{font-size:20px;line-height:1.4;margin:12px 0 16px}
+.big{font-size:40px;display:block;margin-top:8px}
+.opt{display:block;padding:10px 12px;margin:8px 0;border:1px solid #2d6b4a;border-radius:8px;cursor:pointer;font-size:16px}
+.opt:hover{background:#174d33}
+input[type=text],input[type=number],select{padding:10px;border-radius:8px;border:1px solid #2d6b4a;background:#06170e;color:var(--text);font-size:16px;font-family:inherit}
+input[type=text]{width:100%;max-width:320px}
+input[type=range]{width:100%;accent-color:var(--red)}
+.sv{font-size:28px;color:var(--gold);text-align:center;font-weight:bold;margin:4px 0}
+.range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+ol.hints{padding-left:22px}
+ol.hints li{margin:6px 0}
+button{padding:10px 18px;border:0;border-radius:8px;background:var(--red);color:#fff;font-weight:bold;cursor:pointer;font-size:15px;margin-top:12px;font-family:system-ui,sans-serif}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.4;cursor:default}
+button.sec{background:#2d6b4a}
+.small{color:var(--muted);font-size:14px}
+.feedback{margin-top:14px;font-weight:bold;min-height:22px;line-height:1.4}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
+.end{text-align:center}
+.end .big{font-size:56px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎄 Weihnachts-Challenge 🎄</h1>
+  <p class="sub">28 Fragen rund um Weihnachten, 20 Minuten. Pro Frage bis zu 10 Punkte.</p>
+  <div class="top"><span id="score">⭐ 0 Punkte</span><span id="count"></span><span class="timer" id="timer">20:00</span></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div id="game"></div>
+  <div id="end" hidden></div>
+</div>
+<script>
+const rounds = [
+  {cat:"Emoji-Rätsel", type:"text", q:"Welcher Weihnachtsfilm ist das?<span class='big'>🏠👦✈️🎄</span>", answer:["kevin allein zu haus","kevin - allein zu haus","kevin – allein zu haus","kevin allein zuhaus","home alone","kevin"], show:"Kevin – Allein zu Haus"},
+  {cat:"Wer bin ich?", type:"hints", q:"Errate die Figur. Je weniger Hinweise, desto mehr Punkte.", hints:["Ich wurde 1939 für ein Kaufhaus in Chicago erfunden.","Ich gehöre zum Team des Weihnachtsmanns.","Meine Nase leuchtet rot."], answer:["rudolph","rudolf","rudolph das rentier","rudolf das rentier"], show:"Rudolph, das Rentier"},
+  {cat:"Was passt nicht?", type:"mc", q:"Was passt nicht zu den Geschenken der Heiligen Drei Könige?", options:["Gold","Weihrauch","Silber","Myrrhe"], answer:"Silber", show:"Sie brachten Gold, Weihrauch und Myrrhe."},
+  {cat:"Buchstabensalat", type:"text", q:"Ordne die Buchstaben: <b>M A U N B E N T A N</b>", answer:["tannenbaum"], show:"TANNENBAUM"},
+  {cat:"Regler", type:"slider", q:"Wie viele Rentiere ziehen traditionell den Schlitten des Weihnachtsmanns (ohne Rudolph)?", min:1, max:15, start:5, unit:"", answer:8, full:0, half:1},
+  {cat:"Schweiz", type:"mc", q:"Wie heisst der Begleiter vom Samichlaus in der Schweiz?", options:["Krampus","Schmutzli","Knecht Ruprecht","Zwarte Piet"], answer:"Schmutzli", show:"Krampus (Österreich), Knecht Ruprecht (Deutschland) und Zwarte Piet (Niederlande) sind die Begleiter in anderen Ländern."},
+  {cat:"Reihenfolge", type:"order", q:"Sortiere die Tage nach Datum (frühester zuerst).", items:["1. Advent","Nikolaustag","Heiligabend","Stephanstag","Dreikönigstag"]},
+  {cat:"Wahr oder falsch", type:"tf", q:"In der Bibel steht, dass es genau drei Könige waren.", answer:false, show:"Falsch! Die Bibel nennt keine Zahl. Man schliesst nur aus den drei Geschenken auf drei Personen."},
+  {cat:"Emoji-Rätsel", type:"text", q:"Welcher Weihnachtsfilm ist das?<span class='big'>🌰🌰🌰👸🐴</span>", answer:["drei haselnüsse für aschenbrödel","drei haselnusse fur aschenbrodel","drei haselnüsse für aschenbrödl","3 haselnüsse für aschenbrödel","aschenbrödel"], show:"Drei Haselnüsse für Aschenbrödel"},
+  {cat:"Zuordnen", type:"match", q:"Wer bringt in diesem Land die Geschenke?", pairs:[["Italien","Befana"],["Russland","Väterchen Frost"],["Niederlande","Sinterklaas"],["USA","Santa Claus"]]},
+  {cat:"Geschichte", type:"mc", q:"Wo wurde der Adventskranz erfunden?", options:["Schweden","Deutschland","Österreich","England"], answer:"Deutschland", show:"1839 in Hamburg, mit Kerzen auf einem Wagenrad."},
+  {cat:"Mehrfachauswahl", type:"multi", q:"Welche Namen gehören zu den Rentieren des Weihnachtsmanns? (mehrere richtig)", options:["Comet","Sparky","Blitzen","Frosty","Vixen","Cupid"], answer:["Comet","Blitzen","Vixen","Cupid"]},
+  {cat:"Denkrätsel", type:"text", q:"Jedes Jahr im Dezember werde ich geschmückt und bewundert. Im Januar verliere ich meinen Job. Was bin ich?", answer:["weihnachtsbaum","tannenbaum","christbaum","baum","tanne","der weihnachtsbaum","der tannenbaum","der christbaum"], show:"Der Weihnachtsbaum"},
+  {cat:"Regler", type:"slider", q:"In welchem Jahr wurde die erste gedruckte Weihnachtskarte verschickt?", min:1700, max:1950, start:1800, unit:"", answer:1843, full:5, half:30},
+  {cat:"Wer bin ich?", type:"hints", q:"Errate die Person.", hints:["Ich war Bischof von Myra in der heutigen Türkei.","Mein Gedenktag ist der 6. Dezember.","Kinder sagen mir Verslein auf und bekommen Nüsse und Mandarinen."], answer:["nikolaus","samichlaus","sankt nikolaus","st. nikolaus","heiliger nikolaus","der heilige nikolaus","st nikolaus"], show:"Der heilige Nikolaus (Samichlaus)"},
+  {cat:"Was passt nicht?", type:"mc", q:"Welche Pflanze passt nicht in die Reihe?", options:["Mistel","Stechpalme","Sonnenblume","Weihnachtsstern"], answer:"Sonnenblume", show:"Die anderen sind typische Weihnachtspflanzen."},
+  {cat:"Wahr oder falsch", type:"tf", q:"Coca-Cola hat den Weihnachtsmann als Erstes in einem roten Mantel gezeigt.", answer:false, show:"Falsch! Es gab ihn schon vorher in Rot, Coca-Cola hat das Bild nur berühmt gemacht."},
+  {cat:"Buchstabensalat", type:"text", q:"Ordne die Buchstaben zu etwas Feinem: <b>C H U K N E B E L</b>", answer:["lebkuchen"], show:"LEBKUCHEN"},
+  {cat:"Mehrfachauswahl", type:"multi", q:"Welche sind typische Schweizer Weihnachtsguetzli? (mehrere richtig)", options:["Mailänderli","Macarons","Brunsli","Zimtsterne","Cantuccini","Spitzbuben"], answer:["Mailänderli","Brunsli","Zimtsterne","Spitzbuben"]},
+  {cat:"Weltweit", type:"mc", q:"Welches Land schenkt London jedes Jahr den grossen Weihnachtsbaum am Trafalgar Square?", options:["Dänemark","Kanada","Norwegen","Schweiz"], answer:"Norwegen", show:"Als Dank für die Hilfe im Zweiten Weltkrieg."},
+  {cat:"Zuordnen", type:"match", q:"Was isst man in diesem Land typischerweise an Weihnachten?", pairs:[["Italien","Panettone"],["Deutschland","Christstollen"],["England","Christmas Pudding"],["Japan","Frittiertes Poulet von KFC"]]},
+  {cat:"Regler", type:"slider", q:"Wie viele Türchen hat ein klassischer Adventskalender?", min:1, max:40, start:20, unit:"", answer:24, full:0, half:1},
+  {cat:"Musik", type:"order", q:"Sortiere die Weihnachtslieder nach Alter (ältestes zuerst).", items:["Stille Nacht","Jingle Bells","White Christmas","Last Christmas"]},
+  {cat:"Fangfrage", type:"mc", q:"Wann feiern orthodoxe Christen in Russland Weihnachten?", options:["24. Dezember","25. Dezember","6. Januar","7. Januar"], answer:"7. Januar", show:"Sie richten sich nach dem alten julianischen Kalender."},
+  {cat:"Wahr oder falsch", type:"tf", q:"Das Lied «Stille Nacht» wurde zum ersten Mal in Österreich gesungen.", answer:true, show:"Wahr! 1818 in Oberndorf bei Salzburg."},
+  {cat:"Emoji-Rätsel", type:"text", q:"Welche Figur ist das?<span class='big'>💚😠🎄🎁❌</span>", answer:["grinch","der grinch","the grinch"], show:"Der Grinch"},
+  {cat:"Wissen", type:"mc", q:"Wofür steht das X in «Xmas»?", options:["Für ein Kreuz","Für den griechischen Buchstaben Chi, den Anfang von «Christus»","Für die Zahl 10","Für «Extra»"], answer:"Für den griechischen Buchstaben Chi, den Anfang von «Christus»", show:""},
+  {cat:"Schätzfrage", type:"slider", q:"Im Lied «The Twelve Days of Christmas» bekommt man jeden Tag Geschenke, und die Geschenke der Vortage kommen jedes Mal wieder dazu. Wie viele Geschenke sind es insgesamt?", min:50, max:500, start:200, unit:"", answer:364, full:0, half:30}
+];
+
+let score = 0, current = 0, timeLeft = 1200, timerId = null, finished = false;
+const $ = id => document.getElementById(id);
+const norm = s => String(s).trim().toLowerCase().replace(/\s+/g," ");
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+for (let i = 0; i < 30; i++) {
+  const s = document.createElement('div');
+  s.className = 'snow';
+  s.textContent = '❄';
+  s.style.left = Math.random() * 100 + 'vw';
+  s.style.fontSize = (8 + Math.random() * 14) + 'px';
+  s.style.animationDuration = (6 + Math.random() * 10) + 's';
+  s.style.animationDelay = (-Math.random() * 15) + 's';
+  document.body.appendChild(s);
+}
+
+function fmt(s){ const m = Math.floor(s/60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+
+function tick(){
+  timeLeft--;
+  const t = $('timer');
+  t.textContent = fmt(Math.max(timeLeft, 0));
+  t.classList.toggle('low', timeLeft <= 120);
+  if (timeLeft <= 0) finish(true);
+}
+
+function render(){
+  const r = rounds[current];
+  $('count').textContent = 'Frage ' + (current + 1) + ' / ' + rounds.length;
+  $('bar').style.width = (current / rounds.length * 100) + '%';
+  $('game').innerHTML = '<div class="round"><span class="cat">' + r.cat + '</span><h2>' + r.q + '</h2>' +
+    '<div id="area"></div><div class="feedback" id="fb"></div><div id="act"><button onclick="submitRound()">Antworten</button></div></div>';
+  const area = $('area');
+
+  if (r.type === 'mc') {
+    area.innerHTML = r.options.map(o => '<label class="opt"><input type="radio" name="a" value="' + o + '"> ' + o + '</label>').join('');
+  } else if (r.type === 'tf') {
+    area.innerHTML = '<label class="opt"><input type="radio" name="a" value="true"> ✅ Wahr</label><label class="opt"><input type="radio" name="a" value="false"> ❌ Falsch</label>';
+  } else if (r.type === 'text') {
+    area.innerHTML = '<input type="text" id="inp" autocomplete="off" placeholder="Deine Antwort">';
+  } else if (r.type === 'hints') {
+    r.shown = 1;
+    area.innerHTML = '<ol class="hints" id="hl"><li>' + r.hints[0] + '</li></ol>' +
+      '<button class="sec" id="more" onclick="moreHint()">Nächster Hinweis</button> <span class="small" id="worth">Jetzt wert: 10 Punkte</span><br><br>' +
+      '<input type="text" id="inp" autocomplete="off" placeholder="Deine Antwort">';
+  } else if (r.type === 'slider') {
+    area.innerHTML = '<div class="sv" id="sv">' + r.start + r.unit + '</div>' +
+      '<input type="range" id="inp" min="' + r.min + '" max="' + r.max + '" step="1" value="' + r.start + '">' +
+      '<div class="range-labels"><span>' + r.min + '</span><span>' + r.max + '</span></div>' +
+      '<p class="small">Volle Punkte bei ' + (r.full === 0 ? 'genau richtig' : 'max. ' + r.full + ' daneben') + ', halbe Punkte bei max. ' + r.half + ' daneben.</p>';
+    $('inp').addEventListener('input', e => $('sv').textContent = e.target.value + r.unit);
+  } else if (r.type === 'multi') {
+    area.innerHTML = r.options.map(o => '<label class="opt"><input type="checkbox" name="a" value="' + o + '"> ' + o + '</label>').join('');
+  } else if (r.type === 'order') {
+    const shown = shuffle(r.items);
+    const opts = '<option value="">-</option>' + r.items.map((_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
+    area.innerHTML = '<p class="small">Wähle für jedes Element die Position.</p>' +
+      shown.map(it => '<div class="row"><select data-item="' + it + '">' + opts + '</select> ' + it + '</div>').join('');
+  } else if (r.type === 'match') {
+    const rights = shuffle(r.pairs.map(p => p[1]));
+    const opts = '<option value="">- wählen -</option>' + rights.map(x => '<option>' + x + '</option>').join('');
+    area.innerHTML = r.pairs.map(p => '<div class="row"><b style="min-width:110px">' + p[0] + '</b><select data-left="' + p[0] + '">' + opts + '</select></div>').join('');
+  }
+
+  const inp = $('inp');
+  if (inp && (r.type === 'text' || r.type === 'hints')) { inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitRound(); }); inp.focus(); }
+}
+
+function hintWorth(n){ return n === 1 ? 10 : n === 2 ? 7 : 4; }
+
+function moreHint(){
+  const r = rounds[current];
+  if (r.shown >= r.hints.length) return;
+  $('hl').insertAdjacentHTML('beforeend', '<li>' + r.hints[r.shown] + '</li>');
+  r.shown++;
+  $('worth').textContent = 'Jetzt wert: ' + hintWorth(r.shown) + ' Punkte';
+  if (r.shown >= r.hints.length) $('more').disabled = true;
+  $('inp').focus();
+}
+
+function showFb(text, ok){
+  const f = $('fb');
+  f.textContent = text;
+  f.className = 'feedback ' + (ok ? 'ok' : 'bad');
+}
+
+function submitRound(){
+  if (finished) return;
+  const r = rounds[current];
+  let got = 0, msg = '';
+
+  if (r.type === 'mc' || r.type === 'tf') {
+    const c = document.querySelector('input[name=a]:checked');
+    if (!c) return;
+    const ok = r.type === 'tf' ? (c.value === String(r.answer)) : (c.value === r.answer);
+    got = ok ? 10 : 0;
+    msg = (ok ? 'Richtig! 🎉' : 'Falsch. Richtig wäre: ' + (r.type === 'tf' ? (r.answer ? 'Wahr' : 'Falsch') : r.answer) + '.') + (r.show ? ' ' + r.show : '');
+  } else if (r.type === 'text' || r.type === 'hints') {
+    const v = $('inp').value;
+    if (v.trim() === '') return;
+    const ok = r.answer.some(a => norm(a) === norm(v));
+    got = ok ? (r.type === 'hints' ? hintWorth(r.shown) : 10) : 0;
+    msg = ok ? 'Richtig! 🎉 ' + r.show : 'Falsch. Richtig wäre: ' + r.show;
+    if (r.type === 'hints') $('more').disabled = true;
+  } else if (r.type === 'slider') {
+    const v = parseInt($('inp').value, 10);
+    const diff = Math.abs(v - r.answer);
+    got = diff <= r.full ? 10 : diff <= r.half ? 5 : 0;
+    msg = (got === 10 ? 'Perfekt! 🎉' : got === 5 ? 'Knapp daneben.' : 'Zu weit weg.') + ' Richtig: ' + r.answer + r.unit + ' (du: ' + v + r.unit + ')';
+  } else if (r.type === 'multi') {
+    const chosen = [...document.querySelectorAll('input[name=a]:checked')].map(c => c.value);
+    if (chosen.length === 0) return;
+    let errors = 0;
+    r.options.forEach(o => { if (r.answer.includes(o) !== chosen.includes(o)) errors++; });
+    got = errors === 0 ? 10 : errors === 1 ? 5 : 0;
+    msg = (errors === 0 ? 'Alles richtig! 🎉' : errors + ' Fehler.') + ' Richtig: ' + r.answer.join(', ');
+  } else if (r.type === 'order') {
+    const sels = [...document.querySelectorAll('#area select')];
+    if (sels.some(s => s.value === '')) { showFb('Bitte jedem Element eine Position geben.', false); return; }
+    const pos = sels.map(s => s.value);
+    if (new Set(pos).size !== pos.length) { showFb('Jede Position darf nur einmal vorkommen.', false); return; }
+    let correct = 0;
+    sels.forEach(s => { if (r.items[parseInt(s.value, 10) - 1] === s.dataset.item) correct++; });
+    got = correct === r.items.length ? 10 : Math.round(correct / r.items.length * 5);
+    msg = correct + ' von ' + r.items.length + ' an der richtigen Stelle. Richtig: ' + r.items.join(' → ');
+  } else if (r.type === 'match') {
+    const sels = [...document.querySelectorAll('#area select')];
+    if (sels.some(s => s.value === '')) { showFb('Bitte alles zuordnen.', false); return; }
+    let correct = 0;
+    sels.forEach(s => { const p = r.pairs.find(x => x[0] === s.dataset.left); if (p[1] === s.value) correct++; });
+    got = Math.round(correct / r.pairs.length * 10);
+    msg = correct + ' von ' + r.pairs.length + ' richtig. Lösung: ' + r.pairs.map(p => p[0] + ' = ' + p[1]).join(', ');
+  }
+
+  score += got;
+  $('score').textContent = '⭐ ' + score + ' Punkte';
+  showFb(msg + ' (+' + got + ' Punkte)', got > 0);
+  document.querySelectorAll('#area input, #area select').forEach(i => i.disabled = true);
+  $('act').innerHTML = '<button onclick="nextRound()">Weiter ➜</button>';
+}
+
+function nextRound(){
+  current++;
+  if (current >= rounds.length) finish(false);
+  else render();
+}
+
+function finish(timeUp){
+  if (finished) return;
+  finished = true;
+  clearInterval(timerId);
+  $('game').innerHTML = '';
+  $('bar').style.width = '100%';
+  const max = rounds.length * 10;
+  const pct = score / max;
+  const msg = pct >= 0.85 ? 'Du bist ein echter Weihnachtsprofi! 🎅' : pct >= 0.65 ? 'Stark, das Christkind wäre stolz!' : pct >= 0.4 ? 'Gut gemacht!' : 'Da braucht es noch ein paar Lebkuchen zum Nachdenken.';
+  $('end').hidden = false;
+  $('end').innerHTML = '<div class="round end"><span class="big">' + (timeUp ? '⏰' : '🎁') + '</span><h2>' + (timeUp ? 'Zeit ist um!' : 'Geschafft!') + '</h2><p>Du hast <b>' + score + '</b> von ' + max + ' Punkten erreicht.</p><p>' + msg + '</p><button onclick="location.reload()">Nochmal spielen</button></div>';
+}
+
+timerId = setInterval(tick, 1000);
+render();
+</script>
+</body>
+</html>
